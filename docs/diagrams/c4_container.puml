@@ -2,6 +2,8 @@
 !include <C4/C4_Container>
 !include style.iuml
 LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+skinparam defaultFontSize 17
 
 Person(analyst, "Аналитик энергобаланса")
 Person(mlops, "ML-инженер")
