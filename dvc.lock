@@ -9,8 +9,8 @@ stages:
       size: 9229369
     - path: src/energy_forecast/data/split.py
       hash: md5
-      md5: 7a0d0f16b36e5085befd97575ad607a8
-      size: 3421
+      md5: 3a1ae4e018074cc3fc1313c33ec3cbb2
+      size: 3431
     params:
       configs/params.yaml:
         data:
@@ -36,5 +36,5 @@ stages:
       size: 5986343
     - path: data/manifest.json
       hash: md5
-      md5: d4ad4a4407bf1d3f4fbae379b1dcfc77
-      size: 1696
+      md5: 391bc51fe3696efb167767f16c7c2550
+      size: 1668

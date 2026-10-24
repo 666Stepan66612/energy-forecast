@@ -10,7 +10,6 @@
 import csv
 import hashlib
 import json
-from datetime import date
 from pathlib import Path
 
 from energy_forecast import ROOT, load_params
@@ -68,7 +67,6 @@ def split(params: dict) -> dict:
         "source": {"url": d["source_url"], "file": d["raw"], "rows": len(rows), "columns": len(header),
                    "sha256": sha256(raw)},
         "split": {"by": "year", "initial_until": until, "batch_years": p["batch_years"]},
-        "created": date.today().isoformat(),
         "files": files,
     }
     with open(ROOT / p["manifest"], "w", encoding="utf-8") as f:
