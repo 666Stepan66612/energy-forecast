@@ -1,0 +1,36 @@
+@startuml use_case
+!include style.iuml
+left to right direction
+skinparam usecase {
+  BackgroundColor #e8f0fb
+  BorderColor #2a78d6
+}
+skinparam actorStyle awesome
+actor "Аналитик\nэнергобаланса" as A
+actor "ML-инженер" as E
+actor "Планировщик\n(GitHub Actions)" as S
+actor "ИС планирования" as P
+
+rectangle "Система прогнозирования энергопотребления" {
+  usecase "Просмотреть ключевые\nпоказатели и динамику" as UC1
+  usecase "Просмотреть прогноз\nпо стране" as UC2
+  usecase "Выгрузить таблицу\nпрогнозов" as UC3
+  usecase "Получить прогноз\nпо API" as UC4
+  usecase "Обработать новую\nпорцию данных" as UC5
+  usecase "Проверить качество\nпорции" as UC6
+  usecase "Построить прогнозы\nи пересчитать показатели" as UC7
+  usecase "Переобучить модель" as UC8
+  usecase "Просмотреть отчёт\nо качестве и дрейфе" as UC9
+}
+A --> UC1
+A --> UC2
+A --> UC3
+P --> UC4
+E --> UC5
+S --> UC5
+E --> UC8
+E --> UC9
+UC5 ..> UC6 : <<include>>
+UC5 ..> UC7 : <<include>>
+UC8 ..> UC5 : <<extend>>
+@enduml

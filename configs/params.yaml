@@ -1,0 +1,16 @@
+# Параметры конвейера. Изменение любого значения DVC отслеживает и перезапускает зависимые этапы.
+seed: 42  # начальное значение генераторов случайных чисел для всех этапов
+
+data:
+  source_url: https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv
+  raw: data/raw/owid-energy-data.csv
+  target: primary_energy_consumption
+
+split:
+  # разбиение по времени: исходная часть - годы до initial_until включительно,
+  # дальше порции «новых» данных по batch_years лет (имитация годовых релизов источника)
+  initial_until: 2005
+  batch_years: 5
+  initial_path: data/initial/initial.csv
+  incoming_dir: data/incoming
+  manifest: data/manifest.json

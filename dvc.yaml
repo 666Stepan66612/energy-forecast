@@ -1,0 +1,15 @@
+stages:
+  split:
+    cmd: python -m energy_forecast.data.split
+    deps:
+      - data/raw/owid-energy-data.csv
+      - src/energy_forecast/data/split.py
+    params:
+      - configs/params.yaml:
+          - data
+          - split
+    outs:
+      - data/initial/initial.csv
+      - data/incoming
+      - data/manifest.json:
+          cache: false

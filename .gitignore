@@ -1,0 +1,15 @@
+# окружение и кэши
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+
+# данные и модели хранятся в DVC (в Git попадают только *.dvc, dvc.lock и manifest.json)
+/models/*
+!/models/.gitkeep
+/data/interim/*
+!/data/interim/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep

@@ -1,0 +1,46 @@
+@startuml sequence
+!include style.iuml
+skinparam sequence {
+  ParticipantBackgroundColor #e8f0fb
+  ParticipantBorderColor #2a78d6
+  LifeLineBorderColor #6b7785
+}
+skinparam database {
+  BackgroundColor #e8f0fb
+  BorderColor #2a78d6
+}
+skinparam actor {
+  BackgroundColor #e8f0fb
+  BorderColor #2a78d6
+}
+autonumber
+actor "Планировщик /\nML-инженер" as U
+participant "Приём\nданных" as I
+database "Хранилище\n(DVC)" as S
+participant "Проверка\nкачества" as V
+participant "Конвейер\nпризнаков" as F
+participant "ML-модуль" as M
+database "Реестр\nмоделей" as R
+participant "Расчёт\nпоказателей" as K
+database "Витрина" as W
+
+U -> I : запустить обработку batch_NN.csv
+I -> S : сохранить порцию, зафиксировать версию
+I -> V : проверить порцию
+V -> V : требования D-01…D-09
+alt критическое нарушение
+  V -> W : отчёт о проверке (порция отклонена)
+  V --> U : уведомление об ошибке
+else порция принята
+  V -> W : отчёт о проверке
+  V -> F : очищенная порция
+  F -> S : загрузить историю для лагов
+  F -> S : признаки (параметры обучения не меняются)
+  F -> M : таблица признаков
+  M -> R : загрузить рабочую модель
+  M -> W : прогнозы на t+1…t+3
+  K -> W : факты порции и прошлые прогнозы
+  K -> W : обновлённые показатели
+  K --> U : обработка завершена
+end
+@enduml

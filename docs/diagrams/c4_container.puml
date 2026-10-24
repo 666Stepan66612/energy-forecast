@@ -1,0 +1,37 @@
+@startuml c4_container
+!include <C4/C4_Container>
+!include style.iuml
+LAYOUT_TOP_DOWN()
+
+Person(analyst, "Аналитик энергобаланса")
+Person(mlops, "ML-инженер")
+System_Ext(owid, "Our World in Data")
+System_Ext(plan, "ИС планирования")
+
+System_Boundary(sys, "Система прогнозирования энергопотребления") {
+  Container(ingest, "Приём данных", "Python, DVC", "Скачивает порцию, фиксирует версию")
+  ContainerDb(store, "Хранилище данных", "Файлы CSV/Parquet, DVC remote", "raw, initial, incoming, interim, processed")
+  Container(pipe, "Конвейер подготовки", "Python, pandas, pandera", "Проверка качества, очистка, признаки")
+  Container(ml, "ML-модуль", "LightGBM, statsmodels", "Обучение, backtesting, пакетный прогноз")
+  ContainerDb(reg, "Трекинг и реестр моделей", "MLflow", "Параметры, метрики, версии моделей")
+  Container(kpi, "Расчёт показателей", "Python", "Ключевые показатели по последней порции")
+  ContainerDb(mart, "Витрина", "PostgreSQL", "Прогнозы, показатели, отчёты о проверке")
+  Container(api, "API", "FastAPI", "Прогноз по запросу")
+  Container(dash, "Панель", "Streamlit", "Показатели и их динамика")
+}
+
+Rel(owid, ingest, "CSV", "HTTPS")
+Rel(mlops, ingest, "Запуск обработки порции", "dvc repro")
+Rel(ingest, store, "Сохраняет порцию")
+Rel(store, pipe, "Порция и история")
+Rel(pipe, store, "Признаки")
+Rel(store, ml, "Признаки")
+Rel(ml, reg, "Логирует и регистрирует модель")
+Rel(ml, mart, "Прогнозы")
+Rel(mart, kpi, "Прогнозы и факты")
+Rel(kpi, mart, "Показатели")
+Rel(api, mart, "Читает", "SQL")
+Rel(dash, mart, "Читает", "SQL")
+Rel(plan, api, "GET /forecast", "JSON")
+Rel(analyst, dash, "Просмотр", "HTTPS")
+@enduml

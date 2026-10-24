@@ -1,0 +1,40 @@
+schema: '2.0'
+stages:
+  split:
+    cmd: python -m energy_forecast.data.split
+    deps:
+    - path: data/raw/owid-energy-data.csv
+      hash: md5
+      md5: 15cc34e92a38566901184cfd9df2ffee
+      size: 9229369
+    - path: src/energy_forecast/data/split.py
+      hash: md5
+      md5: 7a0d0f16b36e5085befd97575ad607a8
+      size: 3421
+    params:
+      configs/params.yaml:
+        data:
+          source_url: 
+            https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv
+          raw: data/raw/owid-energy-data.csv
+          target: primary_energy_consumption
+        split:
+          initial_until: 2005
+          batch_years: 5
+          initial_path: data/initial/initial.csv
+          incoming_dir: data/incoming
+          manifest: data/manifest.json
+    outs:
+    - path: data/incoming
+      hash: md5
+      md5: 179316ee9d7b9abe949fc204c08d133c.dir
+      size: 3254282
+      nfiles: 4
+    - path: data/initial/initial.csv
+      hash: md5
+      md5: 1144757d948ce000b09d16b8cb236e0e
+      size: 5986343
+    - path: data/manifest.json
+      hash: md5
+      md5: d4ad4a4407bf1d3f4fbae379b1dcfc77
+      size: 1696

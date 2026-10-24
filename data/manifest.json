@@ -1,0 +1,67 @@
+{
+  "source": {
+    "url": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+    "file": "data/raw/owid-energy-data.csv",
+    "rows": 23377,
+    "columns": 130,
+    "sha256": "266f2e2baad7975351bc9bb4aa061d22b1da9fe4c47d51d2ac6071e01e171f76"
+  },
+  "split": {
+    "by": "year",
+    "initial_until": 2005,
+    "batch_years": 5
+  },
+  "created": "2026-10-24",
+  "files": [
+    {
+      "file": "data/initial/initial.csv",
+      "years": [
+        1900,
+        2005
+      ],
+      "rows": 17581,
+      "rows_with_target": 8278,
+      "sha256": "9634ecc1bf051810c044694f09a500a5f95e9ccd049bb00e1deffa63715dfb21"
+    },
+    {
+      "file": "data/incoming/batch_01.csv",
+      "years": [
+        2006,
+        2010
+      ],
+      "rows": 1535,
+      "rows_with_target": 1348,
+      "sha256": "1f7708ecbf2565db3156dc8ef8d3fe25b39acbc46056af3f3ff3a7f838a39d1c"
+    },
+    {
+      "file": "data/incoming/batch_02.csv",
+      "years": [
+        2011,
+        2015
+      ],
+      "rows": 1539,
+      "rows_with_target": 1354,
+      "sha256": "4cbbb8eb44cc217ba0151027b0345d631d3abdfef75d73a8cb6753d48fd92bc4"
+    },
+    {
+      "file": "data/incoming/batch_03.csv",
+      "years": [
+        2016,
+        2020
+      ],
+      "rows": 1483,
+      "rows_with_target": 1354,
+      "sha256": "6b3c9bd7b47214025fad2dcb039e2dc71926badfefacf1fbd9eec438b37fd638"
+    },
+    {
+      "file": "data/incoming/batch_04.csv",
+      "years": [
+        2021,
+        2025
+      ],
+      "rows": 1239,
+      "rows_with_target": 921,
+      "sha256": "7bec6a5ca09176942d728948b5ad76c77696a6170ac83f5a4f352bf45c9fa489"
+    }
+  ]
+}

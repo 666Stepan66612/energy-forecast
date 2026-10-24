@@ -1,0 +1,6 @@
+skinparam dpi 220
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam ArrowColor #1f2933
+skinparam ArrowFontSize 13
