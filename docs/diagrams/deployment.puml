@@ -1,0 +1,48 @@
+@startuml deployment
+!include style.iuml
+skinparam componentStyle rectangle
+skinparam node {
+  BackgroundColor #f5f7fb
+  BorderColor #2a78d6
+}
+skinparam database {
+  BackgroundColor #e8f0fb
+  BorderColor #2a78d6
+}
+
+node "Рабочая станция разработчика" {
+  artifact "CSV-порции\nи manifest.json" as input
+  artifact "Указатель current.json\nи файлы Joblib/JSON" as models
+  database "Исходная SQLite\npractice/data/energy.db" as source_db
+  database "Журнал SQLite\ndata/monitoring.sqlite3" as history
+
+  node "Процесс пакетной обработки\nPython" as worker {
+    component "Проверка данных\nи расчёт показателей" as validation
+    component "Обучение и смена версии" as training
+  }
+  node "Локальный API\nUvicorn :8000" as api {
+    component "FastAPI\n/health, /predict, /metrics" as rest
+  }
+  node "Локальная панель\nStreamlit :8501" as dashboard {
+    component "Показатели и история" as ui
+  }
+}
+
+actor "Инженер" as engineer
+actor "Аналитик" as analyst
+
+engineer --> input : помещает новую порцию
+engineer --> worker : запускает обработку / переобучение
+input --> validation : CSV
+source_db --> validation : признаки и факты
+models --> validation : активная модель
+validation --> history : порция, прогнозы,\nпоказатели, замечания, запуск
+training --> source_db : обучающая выборка
+training --> models : сохраняет версию\nи обновляет указатель
+engineer --> api : запрос состояния и прогноза
+analyst --> api : запрос прогноза
+rest --> models : загружает действующую версию
+rest --> history : читает показатели и историю
+analyst --> dashboard : браузер
+ui --> history : читает историю и прогнозы
+@enduml

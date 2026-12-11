@@ -13,3 +13,4 @@ __pycache__/
 !/data/interim/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
+/data/monitoring.sqlite3
