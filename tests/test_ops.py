@@ -185,11 +185,9 @@ def test_api_health_prediction_and_input_validation(monkeypatch):
 def test_rollback_switches_model_pointer(tmp_path, monkeypatch):
     models = tmp_path / "energy-forecast" / "models"
     models.mkdir(parents=True)
-    pr3_models = tmp_path / "пр3" / "models"
-    pr3_models.mkdir(parents=True)
-    for version, directory in (("v1", pr3_models), ("v2", models)):
-        (directory / f"energy_model_{version}.joblib").write_bytes(b"model")
-        (directory / f"energy_model_{version}.json").write_text(
+    for version in ("v1", "v2"):
+        (models / f"energy_model_{version}.joblib").write_bytes(b"model")
+        (models / f"energy_model_{version}.json").write_text(
             f'{{"version":"{version}"}}', encoding="utf-8"
         )
     current = models / "current.json"
@@ -199,15 +197,12 @@ def test_rollback_switches_model_pointer(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     monkeypatch.setattr(service, "MODEL_DIR", models)
-    monkeypatch.setattr(service, "PR3_ROOT", tmp_path / "пр3")
     monkeypatch.setattr(service, "CURRENT_PATH", current)
     monkeypatch.setattr(service, "initialize", lambda: None)
 
     assert service.rollback("v1")["version"] == "v1"
     pointer = json.loads(current.read_text(encoding="utf-8"))
     assert pointer["version"] == "v1"
-    assert (models / pointer["artifact"]).resolve() == (
-        pr3_models / "energy_model_v1.joblib"
-    ).resolve()
+    assert (models / pointer["artifact"]).resolve() == (models / "energy_model_v1.joblib").resolve()
     assert service.rollback("v2")["version"] == "v2"
     assert json.loads(current.read_text(encoding="utf-8"))["version"] == "v2"

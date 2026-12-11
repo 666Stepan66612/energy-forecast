@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
+import sqlite3
 import warnings
 from pathlib import Path
 
@@ -16,19 +15,18 @@ from sklearn.base import clone
 from sklearn.inspection import PartialDependenceDisplay, permutation_importance
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from energy_forecast import ROOT, load_params
+from energy_forecast import ROOT, load_params, modeling
 from energy_forecast.data import quality as project_quality
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ML_ROOT = ROOT.parent
-PR3_ROOT = ML_ROOT / "пр3"
-PR4_ROOT = ML_ROOT / "пр4"
+PR4_ROOT = ROOT / "reports" / "pr4"
 RESULTS = PR4_ROOT / "results"
 FIGURES = PR4_ROOT / "figures"
-MODEL_PATH = PR3_ROOT / "models" / "energy_model_v1.joblib"
-MODEL_META_PATH = PR3_ROOT / "models" / "energy_model_v1.json"
+MODEL_PATH = ROOT / "models" / "energy_model_v1.joblib"
+MODEL_META_PATH = ROOT / "models" / "energy_model_v1.json"
+DB_PATH = ROOT / "data" / "energy.db"
 TARGET = "primary_energy_consumption"
 
 # Эти условия фиксируются до расчёта метрик на отложенной выборке.
@@ -39,18 +37,6 @@ ACCEPTANCE = {
     "min_r2": 0.90,
 }
 PSI_LIMITS = {"stable": 0.10, "warning": 0.25}
-
-
-def _load_pr3_module():
-    source = PR3_ROOT / "src" / "model.py"
-    sys.path.insert(0, str(source.parent))
-    spec = importlib.util.spec_from_file_location("pr3_energy_model", source)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Не удалось загрузить модуль модели ПР3: {source}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 def regression_metrics(y_true, prediction) -> dict[str, float]:
@@ -179,15 +165,12 @@ def _cluster_bootstrap(test, prediction, baseline_prediction, repeats=1000, seed
 
 
 def _model_module():
-    return _load_pr3_module()
+    return modeling
 
 
 def _load_region():
-    import sqlite3
-
-    db_path = ML_ROOT / "practice" / "data" / "energy.db"
     query = "SELECT iso_code, year, region FROM v_country_year"
-    with sqlite3.connect(db_path) as con:
+    with sqlite3.connect(DB_PATH) as con:
         return pd.read_sql_query(query, con).drop_duplicates(["iso_code", "year"])
 
 
@@ -543,7 +526,7 @@ def _model_card(result):
 
 ## Назначение
 Оценка первичного энергопотребления страны на один год вперёд по открытым данным OWID,
-подготовленным в базе `practice/data/energy.db`.
+подготовленным в базе `data/energy.db`.
 
 ## Данные и признаки
 Обучение: годы до 2015 включительно. Отложенная проверка: 2016–2025.

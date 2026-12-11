@@ -6,11 +6,18 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 
-# данные и модели хранятся в DVC (в Git попадают только *.dvc, dvc.lock и manifest.json)
+# Модельные версии и данные проекта хранятся в Git.
 /models/*
 !/models/.gitkeep
+!/models/current.json
+!/models/energy_model_v1.joblib
+!/models/energy_model_v1.json
+!/models/energy_model_v2.joblib
+!/models/energy_model_v2.json
 /data/interim/*
 !/data/interim/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
 /data/monitoring.sqlite3
+/reports/pr4/
+/reports/pr5/

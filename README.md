@@ -2,89 +2,132 @@
 
 Семестровый проект «Разработка системы прогнозирования энергопотребления стран методами машинного обучения».
 
-**Задача:** прогноз годового первичного энергопотребления страны (`primary_energy_consumption`, ТВт·ч)
-на 1–3 года вперёд с интервалом P10–P90.
+**Задача:** прогнозировать годовое первичное энергопотребление страны (`primary_energy_consumption`, ТВт·ч)
+на 1–3 года вперёд и оценивать диапазон P10–P90.
 
-**Данные:** [Our World in Data — Energy dataset](https://github.com/owid/energy-data) (CC BY 4.0),
-`data/raw/owid-energy-data.csv`: 23 377 строк × 130 признаков, 1900–2025 годы. Файл не изменяется,
-хранится в DVC, описание всех файлов данных — `data/manifest.json`.
+## Состав проекта
 
-## Разбиение на исходную часть и порции
+- `src/energy_forecast/data/` — разбиение набора и проверки качества порций.
+- `src/energy_forecast/modeling.py` — загрузка данных из SQLite и обучение моделей.
+- `src/energy_forecast/eda.py` и `notebooks/01_eda.ipynb` — анализ данных.
+- `src/energy_forecast/validation.py` — оценка модели и контроль качества по ПР4.
+- `src/energy_forecast/ops/` — пакетная обработка, SQLite-журнал, API, панель и управление версиями по ПР5.
+- `configs/params.yaml` — параметры источника и разбиения.
+- `docs/diagrams/` — исходники и изображения диаграмм.
+- `tests/` — автоматические проверки.
 
-| Файл | Годы | Смысл |
-|---|---|---|
-| `data/initial/initial.csv` | 1900–2005 | исходная часть для EDA и первого обучения |
-| `data/incoming/batch_01.csv` … `batch_04.csv` | по 5 лет, 2006–2025 | имитация годовых релизов источника |
+## Требования
 
-## Воспроизведение
+- Windows 10/11, macOS или Linux;
+- Git;
+- Python 3.12;
+- [uv](https://docs.astral.sh/uv/).
 
-```bash
-uv sync                    # окружение строго по uv.lock (Python 3.12)
-uv run dvc pull            # данные нужной версии из хранилища DVC
-uv run dvc repro           # разбиение данных (этап split)
-uv run pytest              # тесты
-uv run python -m energy_forecast.data.quality data/incoming/batch_01.csv   # проверка качества порции
+В Windows `uv` можно установить командой `winget install --id=astral-sh.uv -e`. После установки откройте
+новое окно PowerShell.
+
+## Установка и проверка
+
+```powershell
+git clone https://github.com/666Stepan66612/energy-forecast.git
+cd energy-forecast
+uv python install 3.12
+uv sync --locked
+uv run dvc repro
+uv run pytest
+uv run ruff check src tests
 ```
+
+Для проверки одной порции:
+
+```powershell
+uv run python -m energy_forecast.data.quality data/incoming/batch_01.csv
+```
+
+`uv.lock` фиксирует версии библиотек. Для `dvc repro` не нужно настраивать удалённое DVC-хранилище:
+исходный CSV уже включён в Git, а этап `split` создаёт исходную часть, четыре порции и `data/manifest.json`.
+Те же файлы можно создать напрямую командой `uv run python -m energy_forecast.data.split`.
+
+## Данные и модели
+
+В проект включены исходный CSV OWID, база `data/energy.db` и версии моделей v1 и v2. Первая версия нужна
+для оценки по ПР4 и отката; активная версия указана в `models/current.json`. Поэтому для запуска из новой
+копии не нужны соседние папки с практиками и локальное хранилище DVC.
+
+Основной источник — [Our World in Data: Energy dataset](https://github.com/owid/energy-data), лицензия
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). База также содержит справочную информацию
+Всемирного банка о странах, регионах и группах дохода ([справочник стран и групп кредитования](https://datahelpdesk.worldbank.org/knowledgebase/articles/906519)).
+Исходный набор содержит 23 377 строк и 130 столбцов за 1900–2025 годы. Его контрольная сумма и параметры
+разбиения записаны в `data/manifest.json`.
+
+Разбиение по умолчанию:
+
+| Файл | Годы | Назначение |
+|---|---:|---|
+| `data/initial/initial.csv` | 1900–2005 | исходная часть |
+| `data/incoming/batch_01.csv` | 2006–2010 | первая порция |
+| `data/incoming/batch_02.csv` | 2011–2015 | вторая порция |
+| `data/incoming/batch_03.csv` | 2016–2020 | третья порция |
+| `data/incoming/batch_04.csv` | 2021–2025 | четвёртая порция |
+
+При обновлении исходного CSV результаты эксперимента могут измениться. Для повторения зафиксированного
+запуска используйте файлы данных и модели из одной версии репозитория.
 
 ## Проверка модели по ПР4
 
-```bash
+```powershell
 uv run python -m energy_forecast.validation
 ```
 
-Проверка использует сохранённую модель ПР3 и формирует расчёты и графики в соседнем каталоге
-`пр4/results` и `пр4/figures`. Для запуска нужны каталоги `пр3` и `пр4` рядом с `energy-forecast`,
-а также исходная база `practice/data/energy.db` в корне общего проекта. Порции 2006–2015 годов
-пересекаются с обучением модели и поэтому не считаются независимой проверкой.
+Расчёты и графики сохраняются в `reports/pr4/results` и `reports/pr4/figures`. Для оценки используется
+модель v1, а в проверочных срезах из входящих данных отдельно учитывается пересечение с обучающим периодом.
 
-Для запуска из новой копии репозитория отдельно предоставьте `practice/data/energy.db` и файлы модели
-ПР3 в `пр3/models`. Настроенное сейчас хранилище DVC — локальная папка рядом с рабочим проектом;
-на GitHub она не публикуется. Поэтому перед `dvc pull` в новой копии настройте доступное хранилище DVC
-или восстановите исходный набор и повторно выполните разбиение.
+## Обработка порций и переобучение по ПР5
 
-## Пакетная обработка и наблюдение (ПР5)
+Одна порция проходит проверки до записи. Повторная обработка заменяет рабочие записи этой порции,
+не дублируя их; история запусков сохраняется. Обработать одну порцию или все четыре:
 
-Перед запуском установите зависимости проекта (`uv sync`) и восстановите данные (`uv run dvc pull`).
-Одна порция проверяется до записи; при нарушении обязательных правил она отклоняется. Повторный запуск
-заменяет данные и показатели этой порции, не дублируя их, а отдельная запись о каждом запуске остаётся
-в журнале SQLite.
-
-```bash
-# обработать один файл или все четыре входящие порции
+```powershell
 uv run python -m energy_forecast.ops.process_batch --input data/incoming/batch_04.csv
 uv run python -m energy_forecast.ops.process_all
+```
 
-# локальный интерфейс JSON API и панель
-uv run uvicorn energy_forecast.ops.api:app --host 127.0.0.1 --port 8000
-uv run streamlit run src/energy_forecast/ops/dashboard.py --server.address 127.0.0.1
+Создать новую версию, сравнить её с активной и при необходимости выполнить откат:
 
-# обучить новую версию, сравнить её с действующей и при необходимости вернуть прежнюю
+```powershell
 uv run python -m energy_forecast.ops.retrain
 uv run python -m energy_forecast.ops.retrain --rollback v1
 ```
 
-Справка API доступна по адресу `http://127.0.0.1:8000/docs`. Основные маршруты: `/health`,
-`/predict`, `/metrics`, `/metrics/history`, `/runs` и `/predictions/review`. API проверяет входные
-значения и возвращает ошибку 422 при нарушении схемы.
+Журнал обработки создаётся локально в `data/monitoring.sqlite3`. Результаты ПР5 сохраняются в
+`reports/pr5/results`, изображения панели — в `reports/pr5/figures`. Эти выходные файлы исключены из Git;
+версии моделей, уже поставляемые с проектом, остаются в `models/`.
 
-История порций, прогнозов, метрик, замечаний и запусков хранится в `data/monitoring.sqlite3`.
-Указатель активной модели находится в `models/current.json`; артефакты и их описание — в `models/`.
-Версия v1 ссылается на модель ПР3, а новые версии сохраняются в проекте. Сводка последнего сравнения
-переобучения записывается в `../пр5/results/retraining.json`; снимки панели — в `../пр5/figures/`.
-Команда отката меняет только указатель и не удаляет файлы версий.
-Для ПР5 также необходима база `practice/data/energy.db`; при первом запуске версия v1 загружается из
-`пр3/models/energy_model_v1.joblib` и соответствующего JSON-файла.
+## API и панель
+
+Запустите команды в отдельных окнах PowerShell:
+
+```powershell
+uv run uvicorn energy_forecast.ops.api:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+uv run streamlit run src/energy_forecast/ops/dashboard.py --server.address 127.0.0.1
+```
+
+Документация API: <http://127.0.0.1:8000/docs>. Основные маршруты: `/health`, `/predict`, `/metrics`,
+`/metrics/history`, `/runs` и `/predictions/review`. Некорректный запрос прогноза отклоняется с HTTP 422.
 
 ## Структура
 
-```
-configs/params.yaml          параметры конвейера
-data/raw/                    исходный набор (DVC)
-data/initial/, data/incoming/  исходная часть и порции (выход этапа split, DVC)
-docs/diagrams/               диаграммы C4 и UML (PlantUML)
-notebooks/01_eda.ipynb       разведочный анализ
-src/energy_forecast/data/    разбиение и проверка качества данных
-src/energy_forecast/ops/     пакетная обработка, API, панель и реестр модели
-src/energy_forecast/eda.py   расчёты и графики EDA
-tests/                       тесты
+```text
+configs/params.yaml             параметры конвейера
+data/raw/                       исходный набор OWID
+data/energy.db                  база наблюдений и справочников
+data/initial/, data/incoming/   разбиение исходных данных
+models/                         модели v1 и v2, метаданные и активный указатель
+docs/diagrams/                  диаграммы C4 и UML
+notebooks/01_eda.ipynb          разведочный анализ
+src/energy_forecast/            код приложения
+tests/                          тесты
 ```

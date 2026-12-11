@@ -15,7 +15,7 @@ from energy_forecast.ops import service, storage
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-SNAPSHOT_DIR = ROOT.parent / "пр5" / "figures"
+SNAPSHOT_DIR = ROOT / "reports" / "pr5" / "figures"
 
 
 def render_snapshot(batch: str, output: str | Path | None = None) -> Path:

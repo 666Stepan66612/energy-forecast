@@ -1,0 +1,38 @@
+{
+  "version": "v2",
+  "previous": "v1",
+  "algorithm": "Случайный лес",
+  "best_model": "Случайный лес",
+  "target": "primary_energy_consumption",
+  "features": [
+    "year",
+    "population",
+    "gdp",
+    "energy_per_capita",
+    "fossil_share_energy",
+    "renewables_share_energy",
+    "electricity_generation",
+    "target_lag1"
+  ],
+  "train_until": 2020,
+  "test_from": 2021,
+  "train_rows": 9404,
+  "test_rows": 733,
+  "metrics": {
+    "MAE": 70.65158067267939,
+    "RMSE": 670.016438504131,
+    "MAPE_pct": 7.816147416231539,
+    "R2": 0.9726909769999913
+  },
+  "current_metrics_same_holdout": {
+    "MAE": 104.22973797265904,
+    "RMSE": 1091.3189716680406,
+    "MAPE_pct": 7.687711145465472,
+    "R2": 0.9275499553579997
+  },
+  "accepted": true,
+  "seed": 42,
+  "data_source": "data/energy.db",
+  "created_at": "2026-11-30T12:29:01.186962+00:00",
+  "data_source_sha256": "beceb9408ccd0ce5831443806dd6123adfd77c244c61f9f945ce13e07cbdb946"
+}

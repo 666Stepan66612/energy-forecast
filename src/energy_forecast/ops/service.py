@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
-import sys
 import time
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -16,12 +14,10 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from energy_forecast import ROOT, load_params
+from energy_forecast import ROOT, load_params, modeling
 from energy_forecast.ops import storage
 
-ML_ROOT = ROOT.parent
-PR3_ROOT = ML_ROOT / "пр3"
-PR4_RESULTS = ML_ROOT / "пр4" / "results" / "validation.json"
+PR4_RESULTS = ROOT / "reports" / "pr4" / "results" / "validation.json"
 MODEL_DIR = ROOT / "models"
 CURRENT_PATH = MODEL_DIR / "current.json"
 TARGET = "primary_energy_consumption"
@@ -39,18 +35,6 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _load_pr3():
-    source = PR3_ROOT / "src" / "model.py"
-    sys.path.insert(0, str(source.parent))
-    spec = importlib.util.spec_from_file_location("ops_pr3_model", source)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Не удалось загрузить модель ПР3: {source}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def initialize() -> None:
     storage.initialize()
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
@@ -59,8 +43,8 @@ def initialize() -> None:
             json.dumps(
                 {
                     "version": "v1",
-                    "artifact": "../../пр3/models/energy_model_v1.joblib",
-                    "metadata": "../../пр3/models/energy_model_v1.json",
+                    "artifact": "energy_model_v1.joblib",
+                    "metadata": "energy_model_v1.json",
                     "previous": None,
                     "registered_at": _now(),
                 },
@@ -114,7 +98,7 @@ def _batch_descriptor(path: Path, manifest: dict, frame: pd.DataFrame) -> tuple[
 
 
 def _feature_data():
-    return _load_pr3().EnergyDataset().load().reset_index(drop=True)
+    return modeling.EnergyDataset().load().reset_index(drop=True)
 
 
 def _alerts_for(metrics: dict[str, float], previous_total: float | None) -> list[dict]:
@@ -347,8 +331,7 @@ def retrain() -> dict:
     """Обучить претендента на прошлых данных и сравнить на одной отложенной порции."""
     initialize()
     current_model, current_meta, pointer = active_model()
-    p3 = _load_pr3()
-    data = p3.EnergyDataset().load().reset_index(drop=True)
+    data = modeling.EnergyDataset().load().reset_index(drop=True)
     holdout_start = 2021
     train = data[data["year"] < holdout_start]
     holdout = data[data["year"] >= holdout_start]
@@ -356,7 +339,7 @@ def retrain() -> dict:
         raise ValueError("Для переобучения нужны обучающие данные и отложенная порция с фактом")
 
     algorithm = current_meta.get("best_model", "Случайный лес")
-    candidates = p3.ModelExperiment(features=current_meta["features"], seed=42).make_models()
+    candidates = modeling.ModelExperiment(features=current_meta["features"], seed=42).make_models()
     if algorithm not in candidates:
         raise ValueError(f"Неизвестный алгоритм текущей модели: {algorithm}")
     candidate = candidates[algorithm]
@@ -399,8 +382,8 @@ def retrain() -> dict:
         "current_metrics_same_holdout": current_score,
         "accepted": accepted,
         "seed": 42,
-        "data_source": "practice/data/energy.db",
-        "data_source_sha256": _sha256(ML_ROOT / "practice" / "data" / "energy.db"),
+        "data_source": "data/energy.db",
+        "data_source_sha256": _sha256(ROOT / "data" / "energy.db"),
         "created_at": _now(),
     }
     metadata_path.write_text(
@@ -430,7 +413,7 @@ def retrain() -> dict:
         "metadata": metadata,
         "rollback_version": pointer["version"] if accepted else None,
     }
-    results_dir = ML_ROOT / "пр5" / "results"
+    results_dir = ROOT / "reports" / "pr5" / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
     (results_dir / "retraining.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False),
@@ -443,8 +426,7 @@ def rollback(version: str) -> dict:
     """Переключить указатель на сохранённую версию без повторного обучения."""
     initialize()
     candidates = [
-        (PR3_ROOT / "models" / "energy_model_v1.joblib",
-         PR3_ROOT / "models" / "energy_model_v1.json"),
+        (MODEL_DIR / "energy_model_v1.joblib", MODEL_DIR / "energy_model_v1.json"),
         (MODEL_DIR / f"energy_model_{version}.joblib",
          MODEL_DIR / f"energy_model_{version}.json"),
     ]

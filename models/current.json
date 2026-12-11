@@ -1,0 +1,7 @@
+{
+  "version": "v2",
+  "artifact": "energy_model_v2.joblib",
+  "metadata": "energy_model_v2.json",
+  "previous": "v1",
+  "registered_at": "2026-11-30T12:32:30.527155+00:00"
+}
